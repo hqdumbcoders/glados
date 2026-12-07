@@ -16,6 +16,7 @@ class User(Base):
     telegram_id = Column(BigInteger, unique=True, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    status = Column(String, default="ACTIVE", nullable=False)
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"

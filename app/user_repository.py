@@ -17,6 +17,13 @@ class UserRepository:
     def get_by_username(self, username: str) -> User | None:
         return self.db.query(User).filter(User.username == username).first()
 
+    def update(self, db_user: User, update_data: dict) -> User:
+        for key, value in update_data.items():
+            setattr(db_user, key, value)
+        self.db.commit()
+        self.db.refresh(db_user)
+        return db_user
+
     def create(self, username: str, hashed_password: str, telegram_id: int | None = None) -> User:
         db_user = User(
             username=username,

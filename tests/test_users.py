@@ -35,4 +35,49 @@ def test_create_user_duplicate_telegram_id(client):
     
     assert response.status_code == 400
     data = response.json()
-    assert data["detail"] == "User with this telegram_id already exists" # <-- Текст ошибки изменился
+    assert data["detail"] == "User with this telegram_id already exists"
+
+def test_update_own_profile_success(client):
+    create_response = client.post(
+        "api/v1/users",
+        json={"username": "update_user", "password": "secret123"}
+    )
+    user_id = create_response.json()["external_id"]
+    response = client.put(
+        f"api/v1/users/{user_id}",
+        json={"first_name": "Ivan", "last_name": "Ivanov"},
+        headers={
+            "X-User-Id": user_id,
+            "X-User-Role": "user"
+        }
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["first_name"] == "Ivan"
+    assert data["last_name"] == "Ivanov"
+
+def test_update_other_profile_forbidden(client):
+    user1_response = client.post(
+        "/api/v1/users",
+        json={"username": "victim_user", "password": "secret123"}
+    )
+    user1_id = user1_response.json()["external_id"]
+
+    user2_response = client.post(
+        "/api/v1/users",
+        json={"username": "hacker_user", "password": "secret123"}
+    )
+    user2_id = user2_response.json()["external_id"]
+
+    response = client.put(
+        f"/api/v1/users/{user1_id}",
+        json={"first_name": "Hacked"},
+        headers={
+            "X-User-Id": user2_id, # <-- Его ID не совпадает с ID в URL
+            "X-User-Role": "user"  # <-- Он не админ
+        }
+    )
+    
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You don't have permission to update this profile"

@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException, Header
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.schemas import UserCreate, UserResponse
+from app.schemas import UserCreate, UserResponse, UserUpdate
 from app.user_service import UserService
-from app.exceptions import UserAlreadyExistsError, UserNotFoundError
+from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError
 
 router = APIRouter()
 
@@ -27,6 +27,33 @@ def get_user(user_id: str, db: Session = Depends(get_db)):
     service = UserService(db)
     try:
         return service.get_user(user_id)
+    except UserNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+@router.put("/api/v1/users/{user_id}", response_model=UserResponse)
+def update_user(
+    user_id: str,
+    user_data: UserUpdate,
+    db: Session = Depends(get_db),
+    x_user_id: str = Header(..., description="External ID of the authenticated user"),
+    x_user_role: str = Header(..., description="Role of the authenticated user")
+):
+    service = UserService(db)
+    try:
+        return service.update_user(
+            external_id=user_id,
+            current_user_id=x_user_id,
+            current_user_role=x_user_role,
+            update_data=user_data
+        )
+    except PermissionDeniedError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have permission to update this profile"
+        )
     except UserNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

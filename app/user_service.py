@@ -1,8 +1,9 @@
 from sqlalchemy.orm import Session
 from app.user_repository import UserRepository
 from app.models import User
-from app.exceptions import UserAlreadyExistsError, UserNotFoundError
+from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError
 from app.security import get_password_hash
+from app.schemas import UserUpdate
 
 class UserService:
     def __init__(self, db: Session):
@@ -22,3 +23,23 @@ class UserService:
         if user is None:
             raise UserNotFoundError()
         return user
+
+    def update_user(
+            self,
+            external_id: str,
+            current_user_id: str,
+            current_user_role: str,
+            update_data: UserUpdate
+    ) -> User:
+        if current_user_role != "admin" and external_id != current_user_id:
+            raise PermissionDeniedError()
+        
+        user = self.repository.get_by_id(external_id)
+        if not user:
+            raise UserNotFoundError
+
+        data_to_update = update_data.model_dump(exclude_unset=True)
+        if "password" in data_to_update:
+            data_to_update["hashed_password"] = get_password_hash(data_to_update.pop("password"))
+
+        return self.repository.update(user, data_to_update)

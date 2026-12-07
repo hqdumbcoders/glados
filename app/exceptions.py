@@ -13,3 +13,7 @@ class InvalidCredentialsError(Exception):
 class InvalidTokenError(Exception):
     """Raised when a token is invalid, expired or revoked."""
     pass
+
+class PermissionDeniedError(Exception):
+    """Raised when a user tries to modify a profile they don't have access to."""
+    pass
