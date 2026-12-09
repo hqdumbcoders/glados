@@ -4,6 +4,7 @@ from app.models import User
 from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError
 from app.security import get_password_hash
 from app.schemas import UserUpdate
+from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError, UserBlockedError
 
 class UserService:
     def __init__(self, db: Session):
@@ -43,3 +44,13 @@ class UserService:
             data_to_update["hashed_password"] = get_password_hash(data_to_update.pop("password"))
 
         return self.repository.update(user, data_to_update)
+
+    def update_status(self, external_id: str, current_user_role: str, new_status: str) -> User:
+        if current_user_role != "admin":
+            raise PermissionDeniedError()
+
+        user = self.repository.get_by_id(external_id)
+        if not user:
+            raise UserNotFoundError()
+
+        return self.repository.update(user, {"status": new_status})

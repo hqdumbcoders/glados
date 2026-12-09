@@ -2,7 +2,7 @@ from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Session
 from app.user_repository import UserRepository
 from app.security import verify_password, create_access_token, create_refresh_token
-from app.exceptions import InvalidCredentialsError, InvalidTokenError
+from app.exceptions import InvalidCredentialsError, InvalidTokenError, UserBlockedError
 from app.models import RefreshToken
 from app.config import settings
 
@@ -15,6 +15,9 @@ class AuthService:
         user = self.repository.get_by_username(username)
         if not user or not verify_password(password, user.hashed_password):
             raise InvalidCredentialsError()
+
+        if user.status == "BLOCKED":
+            raise UserBlockedError()
 
         token_data = {"sub": user.external_id, "role": user.role}
         access_token = create_access_token(data=token_data)
@@ -51,6 +54,9 @@ class AuthService:
         user = self.repository.get_by_pk(db_token.user_id)
         if not user:
              raise InvalidTokenError()
+
+        if user.status == "BLOCKED":
+            raise UserBlockedError()
 
         token_data = {"sub": user.external_id, "role": user.role}
         new_access_token = create_access_token(data=token_data)

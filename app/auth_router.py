@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas import LoginRequest, Token, RefreshRequest, LogoutRequest
 from app.auth_service import AuthService
-from app.exceptions import InvalidCredentialsError, InvalidTokenError
+from app.exceptions import InvalidCredentialsError, InvalidTokenError, UserBlockedError
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -17,6 +17,11 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password"
         )
+    except UserBlockedError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is blocked"
+        )
 
 @router.post("/refresh")
 def refresh_token(data: RefreshRequest, db: Session = Depends(get_db)):
@@ -27,6 +32,11 @@ def refresh_token(data: RefreshRequest, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired refresh token"
+        )
+    except UserBlockedError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is blocked"
         )
 
 @router.post("/logout")

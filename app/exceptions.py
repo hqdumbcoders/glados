@@ -17,3 +17,7 @@ class InvalidTokenError(Exception):
 class PermissionDeniedError(Exception):
     """Raised when a user tries to modify a profile they don't have access to."""
     pass
+
+class UserBlockedError(Exception):
+    """Raised when a user is blocked and tries to log in or refresh token."""
+    pass

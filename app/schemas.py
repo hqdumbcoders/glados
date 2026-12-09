@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
+from typing import Literal
 
 class UserCreate(BaseModel):
     username: str
@@ -15,6 +16,7 @@ class UserResponse(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     role: str
+    status: str
     telegram_id: int | None = None
     created_at: datetime
     updated_at: datetime
@@ -40,3 +42,6 @@ class UserUpdate(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     password: str | None = None
+
+class UserStatusUpdate(BaseModel):
+    status: Literal["ACTIVE", "BLOCKED"]

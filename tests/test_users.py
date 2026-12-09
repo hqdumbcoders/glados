@@ -74,10 +74,49 @@ def test_update_other_profile_forbidden(client):
         f"/api/v1/users/{user1_id}",
         json={"first_name": "Hacked"},
         headers={
-            "X-User-Id": user2_id, # <-- Его ID не совпадает с ID в URL
-            "X-User-Role": "user"  # <-- Он не админ
+            "X-User-Id": user2_id,
+            "X-User-Role": "user"
         }
     )
     
     assert response.status_code == 403
     assert response.json()["detail"] == "You don't have permission to update this profile"
+
+def test_admin_blocks_user_and_login_fails(client):
+    victim_response = client.post(
+        "/api/v1/users",
+        json={"username": "block_victim", "password": "secret123"}
+    )
+    victim_id = victim_response.json()["external_id"]
+
+    block_response = client.patch(
+        f"/api/v1/users/{victim_id}/status",
+        json={"status": "BLOCKED"},
+        headers={"X-User-Role": "admin"}
+    )
+
+    assert block_response.status_code == 200
+    assert block_response.json()["status"] == "BLOCKED"
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={"username": "block_victim", "password": "secret123"}
+    )
+
+    assert login_response.status_code == 403
+    assert login_response.json()["detail"] == "Account is blocked"
+
+def test_non_admin_cannot_block_user(client):
+    user_response = client.post(
+        "/api/v1/users",
+        json={"username": "normal_user", "password": "secret123"}
+    )
+    user_id = user_response.json()["external_id"]
+    response = client.patch(
+        f"/api/v1/users/{user_id}/status",
+        json={"status": "BLOCKED"},
+        headers={"X-User-Role": "user"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only admins can change user status"
