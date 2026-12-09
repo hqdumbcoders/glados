@@ -2,7 +2,7 @@ from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Session
 from app.user_repository import UserRepository
 from app.security import verify_password, create_access_token, create_refresh_token
-from app.exceptions import InvalidCredentialsError, InvalidTokenError, UserBlockedError
+from app.exceptions import InvalidCredentialsError, InvalidTokenError, UserBlockedError, UserDeletedError
 from app.models import RefreshToken
 from app.config import settings
 
@@ -18,6 +18,9 @@ class AuthService:
 
         if user.status == "BLOCKED":
             raise UserBlockedError()
+
+        if user.status == "DELETED":
+            raise UserDeletedError()
 
         token_data = {"sub": user.external_id, "role": user.role}
         access_token = create_access_token(data=token_data)
@@ -57,6 +60,9 @@ class AuthService:
 
         if user.status == "BLOCKED":
             raise UserBlockedError()
+
+        if user.status == "DELETED":
+            raise UserDeletedError()
 
         token_data = {"sub": user.external_id, "role": user.role}
         new_access_token = create_access_token(data=token_data)

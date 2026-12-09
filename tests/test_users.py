@@ -1,3 +1,5 @@
+import uuid
+
 def test_create_user_success(client):
     response = client.post(
         "/api/v1/users",
@@ -120,3 +122,35 @@ def test_non_admin_cannot_block_user(client):
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Only admins can change user status"
+
+def test_admin_delete_user_success(client):
+    # Генерируем уникальное имя
+    unique_username = f"delete_admin_{uuid.uuid4().hex[:6]}"
+    
+    user_response = client.post(
+        "/api/v1/users",
+        json={"username": unique_username, "password": "secret123"}
+    )
+    user_id = user_response.json()["external_id"]
+
+    delete_response = client.delete(
+        f"/api/v1/users/{user_id}",
+        headers={"X-User-Id": "admin_id", "X-User-Role": "admin"}
+    )
+    assert delete_response.status_code == 204
+
+def test_user_delete_self_success(client):
+    # Генерируем уникальное имя
+    unique_username = f"delete_self_{uuid.uuid4().hex[:6]}"
+    
+    user_response = client.post(
+        "/api/v1/users",
+        json={"username": unique_username, "password": "secret123"}
+    )
+    user_id = user_response.json()["external_id"]
+
+    delete_response = client.delete(
+        f"/api/v1/users/{user_id}",
+        headers={"X-User-Id": user_id, "X-User-Role": "user"}
+    )
+    assert delete_response.status_code == 204

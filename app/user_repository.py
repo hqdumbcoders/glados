@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from app.models import User
+from app.models import User, RefreshToken
 
 class UserRepository:
     def __init__(self, db: Session):
@@ -35,3 +35,10 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(db_user)
         return db_user
+
+    def revoke_all_tokens(self, user_id: int):
+            self.db.query(RefreshToken).filter(
+                RefreshToken.user_id == user_id,
+                RefreshToken.is_revoked == False
+            ).update({"is_revoked": True})
+            self.db.commit()

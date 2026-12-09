@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas import UserCreate, UserResponse, UserUpdate, UserStatusUpdate
 from app.user_service import UserService
-from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError
+from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError, UserDeletedError
 
 router = APIRouter()
 
@@ -78,6 +78,32 @@ def update_user_status(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only admins can change user status"
+        )
+    except UserNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+@router.delete("/api/v1/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: str,
+    db: Session = Depends(get_db),
+    x_user_id: str = Header(..., description="External ID of the authenticated user"),
+    x_user_role: str = Header(..., description="Role of the authenticated user")
+):
+    service = UserService(db)
+    try:
+        service.delete_user(
+            external_id=user_id,
+            current_user_id=x_user_id,
+            current_user_role=x_user_role
+        )
+        return None # 204 No content
+    except PermissionDeniedError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You don't have permission to delete this profile"
         )
     except UserNotFoundError:
         raise HTTPException(

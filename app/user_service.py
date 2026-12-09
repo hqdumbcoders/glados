@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session
 from app.user_repository import UserRepository
 from app.models import User
-from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError
+from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError, UserBlockedError
 from app.security import get_password_hash
 from app.schemas import UserUpdate
-from app.exceptions import UserAlreadyExistsError, UserNotFoundError, PermissionDeniedError, UserBlockedError
+from app.events import publish_user_deleted
 
 class UserService:
     def __init__(self, db: Session):
@@ -54,3 +54,17 @@ class UserService:
             raise UserNotFoundError()
 
         return self.repository.update(user, {"status": new_status})
+
+    def delete_user(self, external_id: str, current_user_id: str, current_user_role: str) -> None:
+        if current_user_role != "admin" and external_id != current_user_id:
+            raise PermissionDeniedError()
+
+        user = self.repository.get_by_id(external_id)
+        if not user:
+            raise UserNotFoundError()
+
+        self.repository.update(user, {"status": "DELETED"})
+
+        self.repository.revoke_all_tokens(user.id)
+
+        publish_user_deleted(user.external_id)

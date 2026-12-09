@@ -21,3 +21,7 @@ class PermissionDeniedError(Exception):
 class UserBlockedError(Exception):
     """Raised when a user is blocked and tries to log in or refresh token."""
     pass
+
+class UserDeletedError(Exception):
+    """Raised when a deleted user tries to log in or refresh token."""
+    pass
